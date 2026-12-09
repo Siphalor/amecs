@@ -10,16 +10,6 @@ smcmtk {
 	useAccessWidener(project.layout.projectDirectory.file("src/main/resources/nmuk.accesswidener"))
 }
 
-loom {
-	runs {
-		create("testmodClient") {
-			client()
-			displayName = "Testmod Client"
-			sourceSet = "testmod"
-		}
-	}
-}
-
 dependencies {
 	for (mod in listOf(
 		"fabric-api-base",

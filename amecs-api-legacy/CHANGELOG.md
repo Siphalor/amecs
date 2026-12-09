@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- When using scrolling up or down for a key mapping, partial scroll amounts will now accumulate until they reach a full line.
+  Previously every partial scroll amount would immediately trigger the key mapping, causing issues especially in Minecraft 26.3+.
+
 
 ## [1.9.0] - 2026-10-25
 

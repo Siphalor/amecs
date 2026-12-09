@@ -52,6 +52,15 @@ smcmtk {
 	createModConfigurations(listOf(sourceSets.main.get(), testmodSourceSet.get(), compatibilityCheckSourceSet.get()))
 }
 
+loom {
+	runs {
+		register("testmodClient") {
+			sourceSet = "testmod"
+			client()
+		}
+	}
+}
+
 tasks.validateAccessWidener {
 	enabled = false
 }

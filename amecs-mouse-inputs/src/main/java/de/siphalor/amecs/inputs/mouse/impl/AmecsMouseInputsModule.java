@@ -29,7 +29,7 @@ public class AmecsMouseInputsModule {
 		return "key." + MOD_ID + "." + keyName;
 	}
 
-	public static InputConstants.Key getKeyFromVerticalScroll(double deltaY) {
+	public static InputConstants.Key getKeyFromVerticalScroll(int deltaY) {
 		if (deltaY == 0D) {
 			return null;
 		}
@@ -37,7 +37,7 @@ public class AmecsMouseInputsModule {
 	}
 
 	//# if MC_VERSION_NUMBER >= 12002
-	public static InputConstants.Key getKeyFromHorizontalScroll(double deltaX) {
+	public static InputConstants.Key getKeyFromHorizontalScroll(int deltaX) {
 		if (deltaX == 0D) {
 			return null;
 		}

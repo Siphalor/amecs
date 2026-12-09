@@ -16,16 +16,6 @@ smcmtk {
 	useAccessWidener(project.layout.projectDirectory.file("src/main/resources/amecs.accesswidener"))
 }
 
-loom {
-	runs {
-		create("testmodClient") {
-			client()
-			displayName = "Testmod Client"
-			sourceSet = "testmod"
-		}
-	}
-}
-
 dependencies {
 	for (mod in listOf(
 		"fabric-api-base",

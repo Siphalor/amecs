@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "amecs_mouse_inputs_testmod",
+	"version": "0.0.0",
+	"name": "Amecs Core - Mouse Inputs (Testmod)",
+	"description": "Testmod",
+	"authors": ["Siphalor"],
+	"license": "Apache-2.0",
+	"icon": "assets/amecs-core/logo.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"de.siphalor.amecs.inputs.mouse.testmod.AmecsMouseInputsTestmod"
+		]
+	},
+	"custom": {
+		"modmenu:api": true,
+		"modmenu": {
+			"badges": [
+				"library"
+			],
+			"parent": {
+				"id": "amecs-core",
+				"name": "Amecs Core",
+				"description": "Mods focused on key binding improvements",
+				"icon": "assets/amecs-core/logo.png",
+				"badges": [ "library" ]
+			}
+		}
+	}
+}

@@ -19,9 +19,12 @@ package de.siphalor.amecs.inputs.mouse.impl.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import de.siphalor.amecs.inputs.mouse.impl.AmecsMouseInputsModule;
 import de.siphalor.amecs.inputs.mouse.impl.AmecsMouseInputsToPriorityProxy;
 import de.siphalor.amecs.inputs.mouse.impl.IMouse;
+import de.siphalor.amecs.inputs.mouse.impl.ScrollAccumulator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.NotNull;
@@ -56,112 +59,20 @@ public class MixinMouse implements IMouse {
 	@Final
 	private Minecraft minecraft;
 
+	//# if MC_VERSION_NUMBER >= 12002
+	@Unique
+	private final ScrollAccumulator scrollAccumulatorX = new ScrollAccumulator();
+	//# end
+
+	@Unique
+	private final ScrollAccumulator scrollAccumulatorY = new ScrollAccumulator();
+
 	@Unique
 	private boolean mouseScrolled_eventUsed;
 
 	@Override
 	public boolean amecs$getMouseScrolledEventUsed() {
 		return mouseScrolled_eventUsed;
-	}
-
-	@Unique
-	//# if MC_VERSION_NUMBER >= 12002
-	private void onScrollReceived(double scrollAmountX, double scrollAmountY) {
-		InputConstants.Key keyCodeX = AmecsMouseInputsModule.getKeyFromHorizontalScroll(scrollAmountX);
-		if (keyCodeX != null) {
-			handleScrollKey(keyCodeX, scrollAmountX);
-		}
-	//# else
-	//- private void onScrollReceived(double scrollAmountY) {
-	//# end
-		InputConstants.Key keyCodeY = AmecsMouseInputsModule.getKeyFromVerticalScroll(scrollAmountY);
-		if (keyCodeY != null) {
-			handleScrollKey(keyCodeY, scrollAmountY);
-		}
-	}
-
-	@Unique
-	private void handleScrollKey(@NotNull InputConstants.Key key, double amount) {
-		KeyMapping.set(key, true);
-
-		amount = Math.abs(amount);
-		while (amount > 0) {
-			KeyMapping.click(key);
-			amount--;
-		}
-
-		KeyMapping.set(key, false);
-	}
-
-	@Inject(
-			method = "onScroll",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z", ordinal = 0)
-	)
-	//# if MC_VERSION_NUMBER >= 12002
-	private void isSpectator_onMouseScroll(
-			long window,
-			double rawX,
-			double rawY,
-			CallbackInfo callbackInfo,
-			@Local(ordinal = 3) double scrollAmountX,
-			@Local(ordinal = 4) double scrollAmountY
-	) {
-	//# else
-	//- private void isSpectator_onMouseScroll(
-	//- 		long window,
-	//- 		double rawX,
-	//- 		double rawY,
-	//- 		CallbackInfo callbackInfo,
-	//- 		@Local(index = 7) double scrollAmountY
-	//- ) {
-	//# end
-		//# if MC_VERSION_NUMBER >= 12002
-		this.onScrollReceived(scrollAmountX, scrollAmountY);
-		//# else
-		//- this.onScrollReceived(scrollAmountY);
-		//# end
-	}
-
-	//# if MC_VERSION_NUMBER >= 12002
-	@WrapOperation(method = "onScroll", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDDD)Z"))
-	private boolean onMouseScrolledScreen(
-			Screen screen,
-			double mouseX,
-			double mouseY,
-			double xScrollAmount,
-			double yScrollAmount,
-			Operation<Boolean> original
-	) {
-		Boolean handled = original.call(screen, mouseX, mouseY, xScrollAmount, yScrollAmount);
-		return onMouseScrolledScreen(handled, xScrollAmount, yScrollAmount);
-	}
-	//# else
-	//- @WrapOperation(method = "onScroll", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDD)Z"))
-	//- private boolean onMouseScrolledScreen(Screen screen, double mouseX, double mouseY, double yScrollAmount, Operation<Boolean> original) {
-	//- 	Boolean handled = original.call(screen, mouseX, mouseY, yScrollAmount);
-	//- 	return onMouseScrolledScreen(handled, yScrollAmount);
-	//- }
-	//# end
-
-	@Unique
-	private boolean onMouseScrolledScreen(
-			boolean handled,
-			//# if MC_VERSION_NUMBER >= 12002
-			double xScrollAmount,
-			//# end
-			double yScrollAmount
-	) {
-		this.mouseScrolled_eventUsed = handled;
-		if (handled) {
-			return true;
-		}
-
-		//# if MC_VERSION_NUMBER >= 12002
-		this.onScrollReceived(xScrollAmount, yScrollAmount);
-		//# else
-		//- this.onScrollReceived(yScrollAmount);
-		//# end
-		return false;
 	}
 
 	@Inject(method = "onScroll", at = @At(
@@ -175,13 +86,34 @@ public class MixinMouse implements IMouse {
 			ordinal = 0
 	), locals = LocalCapture.CAPTURE_FAILHARD, cancellable = true)
 	//# if MC_VERSION_NUMBER >= 12002
-	private void onMouseScroll(long window, double rawX, double rawY, CallbackInfo callbackInfo, boolean discreteScroll, double sensitivity, double scrollAmountX, double scrollAmountY) {
+	private void onMouseScroll(
+			long window,
+			double rawX,
+			double rawY,
+			CallbackInfo callbackInfo,
+			boolean discreteScroll,
+			double sensitivity,
+			double scrollDeltaX,
+			double scrollDeltaY,
+			@Share("scrollAmountX") LocalIntRef scrollAmountX,
+			@Share("scrollAmountY") LocalIntRef scrollAmountY
+	) {
+		scrollAmountX.set(scrollAccumulatorX.accumulate(scrollDeltaX));
 	//# else
-	//- private void onMouseScroll(long window, double rawX, double rawY, CallbackInfo callbackInfo, double scrollAmountY) {
+	//- private void onMouseScroll(
+	//- 		long window,
+	//- 		double rawX,
+	//- 		double rawY,
+	//- 		CallbackInfo callbackInfo,
+	//- 		double scrollDeltaY,
+	//- 		@Share("scrollAmountY") LocalIntRef scrollAmountY
+	//- ) {
 	//# end
-		InputConstants.Key keyCodeY = AmecsMouseInputsModule.getKeyFromVerticalScroll(scrollAmountY);
+		scrollAmountY.set(scrollAccumulatorY.accumulate(scrollDeltaY));
+
+		InputConstants.Key keyCodeY = AmecsMouseInputsModule.getKeyFromVerticalScroll(scrollAmountY.get());
 		//# if MC_VERSION_NUMBER >= 12002
-		InputConstants.Key keyCodeX = AmecsMouseInputsModule.getKeyFromHorizontalScroll(scrollAmountX);
+		InputConstants.Key keyCodeX = AmecsMouseInputsModule.getKeyFromHorizontalScroll(scrollAmountX.get());
 		InputConstants.Key primaryKeyCode = keyCodeY != null ? keyCodeY : keyCodeX;
 		//# else
 		//- InputConstants.Key primaryKeyCode = keyCodeY;
@@ -189,25 +121,39 @@ public class MixinMouse implements IMouse {
 
 		// check if we have scroll input for the options screen
 		//# if MC_VERSION_NUMBER >= 260200
-		if (minecraft.gui.screen() instanceof KeyBindsScreen) {
-		//# elif MC_VERSION_NUMBER >= 11800
-		//- if (minecraft.screen instanceof KeyBindsScreen) {
-		//# else
-		//- if (minecraft.screen instanceof ControlsScreen) {
-		//# end
+		if (primaryKeyCode != null && minecraft.gui.screen() instanceof KeyBindsScreen) {
+			//# elif MC_VERSION_NUMBER >= 11800
+			//- if (minecraft.screen instanceof KeyBindsScreen) {
+			//# else
+			//- if (minecraft.screen instanceof ControlsScreen) {
+			//# end
 			if (handleScrollInKeybindsScreen(callbackInfo, primaryKeyCode)) return;
 		}
 
 		if (AmecsMouseInputsModule.PRIORITY_MODULE_PRESENT) {
-			if (AmecsMouseInputsToPriorityProxy.onPressedPriority(keyCodeY)) {
+			if (keyCodeY != null && handlePriorityScrollKey(keyCodeY, scrollAmountY.get())) {
 				callbackInfo.cancel();
 			}
 			//# if MC_VERSION_NUMBER >= 12002
-			if (AmecsMouseInputsToPriorityProxy.onReleasedPriority(keyCodeX)) {
+			if (keyCodeX != null && handlePriorityScrollKey(keyCodeX, scrollAmountX.get())) {
 				callbackInfo.cancel();
 			}
 			//# end
 		}
+	}
+
+	@Unique
+	private boolean handlePriorityScrollKey(@NotNull InputConstants.Key key, int amount) {
+		boolean handled = false;
+		amount = Math.abs(amount);
+		while (amount > 0) {
+			if (AmecsMouseInputsToPriorityProxy.onPressedPriority(key)) {
+				handled = true;
+			}
+			AmecsMouseInputsToPriorityProxy.onReleasedPriority(key);
+			amount--;
+		}
+		return handled;
 	}
 
 	@Unique
@@ -234,9 +180,129 @@ public class MixinMouse implements IMouse {
 			//# else
 			//- screen.mouseClicked(-1, -1, primaryKeyCode.getValue());
 			//# end
+			//# if MC_VERSION_NUMBER >= 12002
+			scrollAccumulatorX.clear();
+			//# end
+			scrollAccumulatorY.clear();
 			callbackInfo.cancel();
 			return true;
 		}
 		return false;
+	}
+
+	@Inject(
+			method = "onScroll",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z", ordinal = 0)
+	)
+	//# if MC_VERSION_NUMBER >= 12002
+	private void isSpectator_onMouseScroll(
+			long window,
+			double rawX,
+			double rawY,
+			CallbackInfo callbackInfo,
+			@Local(ordinal = 3) double scrollDeltaX,
+			@Local(ordinal = 4) double scrollDeltaY,
+			@Share("scrollAmountX") LocalIntRef scrollAmountX,
+			@Share("scrollAmountY") LocalIntRef scrollAmountY
+	) {
+	//# else
+	//- private void isSpectator_onMouseScroll(
+	//- 		long window,
+	//- 		double rawX,
+	//- 		double rawY,
+	//- 		CallbackInfo callbackInfo,
+	//- 		@Local(index = 7) double scrollDeltaY,
+	//- 		@Share("scrollAmountY") LocalIntRef scrollAmountY
+	//- ) {
+	//# end
+		//# if MC_VERSION_NUMBER >= 12002
+		this.onScrollReceived(scrollAmountX.get(), scrollAmountY.get());
+		//# else
+		//- this.onScrollReceived(scrollAmountY.get());
+		//# end
+	}
+
+	//# if MC_VERSION_NUMBER >= 12002
+	@WrapOperation(method = "onScroll", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDDD)Z"))
+	private boolean onMouseScrolledScreen(
+			Screen screen,
+			double mouseX,
+			double mouseY,
+			double scrollDeltaX,
+			double scrollDeltaY,
+			Operation<Boolean> original,
+			@Share("scrollAmountX") LocalIntRef scrollAmountX,
+			@Share("scrollAmountY") LocalIntRef scrollAmountY
+	) {
+		Boolean handled = original.call(screen, mouseX, mouseY, scrollDeltaX, scrollDeltaY);
+		return onMouseScrolledScreen(handled, scrollAmountX.get(), scrollAmountY.get());
+	}
+	//# else
+	//- @WrapOperation(method = "onScroll", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDD)Z"))
+	//- private boolean onMouseScrolledScreen(
+	//- 		Screen screen,
+	//- 		double mouseX,
+	//- 		double mouseY,
+	//- 		double scrollDeltaY,
+	//- 		Operation<Boolean> original,
+	//- 		@Share("scrollAmountY") LocalIntRef scrollAmountY
+	//- ) {
+	//- 	Boolean handled = original.call(screen, mouseX, mouseY, scrollDeltaY);
+	//- 	return onMouseScrolledScreen(handled, scrollAmountY.get());
+	//- }
+	//# end
+
+	@Unique
+	private boolean onMouseScrolledScreen(
+			boolean handled,
+			//# if MC_VERSION_NUMBER >= 12002
+			int scrollAmountX,
+			//# end
+			int scrollAmountY
+	) {
+		this.mouseScrolled_eventUsed = handled;
+		if (handled) {
+			//# if MC_VERSION_NUMBER >= 12002
+			scrollAccumulatorX.clear();
+			//# end
+			scrollAccumulatorY.clear();
+			return true;
+		}
+
+		//# if MC_VERSION_NUMBER >= 12002
+		this.onScrollReceived(scrollAmountX, scrollAmountY);
+		//# else
+		//- this.onScrollReceived(scrollAmountY);
+		//# end
+		return false;
+	}
+
+	@Unique
+	//# if MC_VERSION_NUMBER >= 12002
+	private void onScrollReceived(int scrollAmountX, int scrollAmountY) {
+		InputConstants.Key keyCodeX = AmecsMouseInputsModule.getKeyFromHorizontalScroll(scrollAmountX);
+		if (keyCodeX != null) {
+			handleScrollKey(keyCodeX, scrollAmountX);
+		}
+	//# else
+	//- private void onScrollReceived(int scrollAmountY) {
+	//# end
+		InputConstants.Key keyCodeY = AmecsMouseInputsModule.getKeyFromVerticalScroll(scrollAmountY);
+		if (keyCodeY != null) {
+			handleScrollKey(keyCodeY, scrollAmountY);
+		}
+	}
+
+	@Unique
+	private void handleScrollKey(@NotNull InputConstants.Key key, int amount) {
+		KeyMapping.set(key, true);
+
+		amount = Math.abs(amount);
+		while (amount > 0) {
+			KeyMapping.click(key);
+			amount--;
+		}
+
+		KeyMapping.set(key, false);
 	}
 }

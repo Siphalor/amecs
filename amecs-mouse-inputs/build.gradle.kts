@@ -17,6 +17,9 @@ dependencies {
 	compileOnly(project(":amecs-priority-key-mappings", configuration = "namedElements"))
 	modRuntimeOnly(fabricApi.module("fabric-resource-loader-v0", mcLibs.versions.fabric.api.get()))
 
+	modTestmodImplementation(fabricApi.module(smcmtk.mcProps.getting("fabric.api.key_mapping_module").get(), mcLibs.versions.fabric.api.get()))
+	testmodImplementation(project(":amecs-priority-key-mappings", configuration = "namedElements"))
+
 	"testmodModifiersImplementation"(sourceSets.main.map { it.output })
 	"testmodModifiersRuntimeOnly"(project(":amecs-key-modifiers", configuration = "namedElements"))
 }
