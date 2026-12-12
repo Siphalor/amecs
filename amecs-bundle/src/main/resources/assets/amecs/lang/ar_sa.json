@@ -1,0 +1,17 @@
+{
+    "key.category.amecs.skin_layers": "طبقات المظهر في Amecs",
+    "key.amecs.toggle_auto_jump": "تشغيل/إيقاف القفز التلقائي",
+    "key.amecs.toggle_cape": "إظهار/إخفاء العباءة",
+    "key.amecs.toggle_hat": "إظهار/إخفاء القبعة",
+    "key.amecs.toggle_jacket": "إظهار/إخفاء السترة",
+    "key.amecs.toggle_left_pants_leg": "إظهار/إخفاء ساق البنطال اليسرى",
+    "key.amecs.toggle_left_sleeve": "إظهار/إخفاء الكم الأيسر",
+    "key.amecs.toggle_right_pants_leg": "إظهار/إخفاء ساق البنطال اليمنى",
+    "key.amecs.toggle_right_sleeve": "إظهار/إخفاء الكم الأيمن",
+    "key.amecs.alternative_escape": "الخروج (مفتاح بديل)",
+    "amecs.toggled.on": "فُعّل %s",
+    "amecs.toggled.off": "عُطّل %s",
+    "amecs.toggled.auto_jump": "القفز التلقائي",
+    "amecs.search.placeholder": "بحث... (= للبحث حسب المفتاح، =%% للتعارضات)",
+    "amecs.search.no_results": "لم يُعثر على نتائج"
+}
