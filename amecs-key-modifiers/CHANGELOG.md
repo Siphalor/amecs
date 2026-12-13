@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Fixed
+
+- Fixed key modifier combinations with the same modifiers but different internal lengths not being 
+  equal. This could cause bindings to stop working when other mods had key mappings on the same 
+  buttons, and caused key mappings without modifiers to be saved as if they were customized.
+
 ## [1.0.3] - 2026-10-25
 
 ### Fixed
@@ -42,4 +50,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Extracted from the old Amecs' API library.
-
