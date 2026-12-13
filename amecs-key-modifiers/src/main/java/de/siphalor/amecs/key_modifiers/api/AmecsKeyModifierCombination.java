@@ -286,7 +286,9 @@ public class AmecsKeyModifierCombination {
 	 * @return whether both values are equal
 	 */
 	public boolean equals(AmecsKeyModifierCombination other) {
-		return Arrays.equals(value, other.value);
+        // Key modifier combinations can vary in length. We might get an empty array, which is
+        // functionally equal to a non-empty one, therefore we can't use Arrays.equals here.
+        return contains(other) && other.contains(this);
 	}
 
 	@Override
