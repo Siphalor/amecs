@@ -26,6 +26,7 @@ import de.siphalor.amecs.key_modifiers.impl.ModifierPrefixTextProvider;
 import de.siphalor.amecs.key_modifiers.impl.duck.IKeyMapping;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -34,6 +35,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //- import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -60,9 +62,12 @@ public abstract class MixinKeyMapping implements IKeyMapping {
 	//# if MC_VERSION_NUMBER >= 11600
 	@Inject(method = "getTranslatedKeyMessage", at = @At("TAIL"), cancellable = true)
 	public void getLocalizedName(CallbackInfoReturnable<Component> callbackInfoReturnable) {
+		if (keyModifiers.isUnset()) {
+			return;
+		}
 		Component name = key.getDisplayName();
 		Component fullName;
-		Font font = Minecraft.getInstance().font;
+		Font font = amecs$getFontForWidthCheck();
 		ModifierPrefixTextProvider.Variation variation = ModifierPrefixTextProvider.Variation.WIDEST;
 		do {
 			fullName = name;
@@ -71,7 +76,7 @@ public abstract class MixinKeyMapping implements IKeyMapping {
 					fullName = keyModifier.getTextProvider().getComponent(variation).append(fullName);
 				}
 			}
-		} while ((variation = variation.getSmaller()) != null && font.width(fullName) > 70);
+		} while (font != null && (variation = variation.getSmaller()) != null && font.width(fullName) > 70);
 
 		callbackInfoReturnable.setReturnValue(fullName);
 	}
@@ -86,9 +91,12 @@ public abstract class MixinKeyMapping implements IKeyMapping {
 	//- 		@Local(ordinal = 1) String glfwName
 	//- 		//# end
 	//- ) {
+	//- 	if (keyModifiers.isUnset()) {
+	//- 		return;
+	//- 	}
 	//- 	String name = (glfwName == null ? I18n.get(i18nName) : glfwName);
 	//- 	StringBuilder fullName;
-	//- 	Font font = Minecraft.getInstance().font;
+	//- 	Font font = amecs$getFontForWidthCheck();
 	//- 	ModifierPrefixTextProvider.Variation variation = ModifierPrefixTextProvider.Variation.WIDEST;
 	//- 	do {
 	//- 		fullName = new StringBuilder(name);
@@ -97,10 +105,24 @@ public abstract class MixinKeyMapping implements IKeyMapping {
 	//- 				fullName.insert(0, keyModifier.getTextProvider().getComponent(variation));
 	//- 			}
 	//- 		}
-	//- 	} while ((variation = variation.getSmaller()) != null && font.width(fullName.toString()) > 70);
+	//- 	} while (font != null && (variation = variation.getSmaller()) != null && font.width(fullName.toString()) > 70);
 	//- 	callbackInfoReturnable.setReturnValue(fullName.toString());
 	//- }
 	//# end
+
+	@Unique
+	private static @Nullable Font amecs$getFontForWidthCheck() {
+		//# if MC_VERSION_NUMBER >= 11500
+		if (!RenderSystem.isOnRenderThread()) {
+			return null;
+		}
+		Minecraft client = Minecraft.getInstance();
+		return client != null ? client.font : null;
+		//# else
+		//- Minecraft client = Minecraft.getInstance();
+		//- return client != null && client.isSameThread() ? client.font : null;
+		//# end
+	}
 
 	@Inject(method = "matches", at = @At("RETURN"), cancellable = true)
 	public void matchesKey(
